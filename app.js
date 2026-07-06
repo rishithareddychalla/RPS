@@ -314,34 +314,110 @@ document.addEventListener('DOMContentLoaded', () => {
   initBgParticles();
   animateBgParticles();
 
-  // --- Confetti Canvas Particles ---
+  // --- Confetti Canvas Particles (High-DPI Optimized) ---
   let confettiParticles = [];
   let confettiAnimId = null;
 
-  class Confetti {
-    constructor() {
-      this.x = Math.random() * confettiCanvas.width;
-      this.y = Math.random() * -confettiCanvas.height - 20;
-      this.size = Math.random() * 8 + 6;
-      this.speedY = Math.random() * 5 + 4;
-      this.speedX = Math.random() * 4 - 2;
-      this.color = `hsl(${Math.random() * 360}, 90%, 60%)`;
+  function resizeConfettiCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    confettiCanvas.width = window.innerWidth * dpr;
+    confettiCanvas.height = window.innerHeight * dpr;
+    confettiCanvas.style.width = `${window.innerWidth}px`;
+    confettiCanvas.style.height = `${window.innerHeight}px`;
+    confettiCtx.scale(dpr, dpr);
+  }
+  window.addEventListener('resize', resizeConfettiCanvas);
+  resizeConfettiCanvas();
+
+  class ConfettiParticle {
+    constructor(x, y, angle, spread) {
+      this.x = x;
+      this.y = y;
+      
+      // Cannon velocity physics (launch upwards and outwards)
+      const velocity = Math.random() * 15 + 10;
+      const radAngle = (angle + (Math.random() * spread - spread / 2)) * (Math.PI / 180);
+      
+      this.vx = Math.cos(radAngle) * velocity;
+      this.vy = Math.sin(radAngle) * velocity;
+      
+      // Size and Shapes (0: Rectangle, 1: Circle, 2: Ribbon)
+      this.size = Math.random() * 6 + 6;
+      this.shapeType = Math.floor(Math.random() * 3);
+      
+      // Wobble & 3D flutter parameters
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = Math.random() * 0.15 + 0.05;
+      
+      // Wind, gravity, and drag
+      this.gravity = 0.45;
+      this.drag = 0.96;
+      
+      // Color Palettes (Vibrant Arcade Hues)
+      const hues = [0, 45, 130, 195, 270, 310]; // Red, Gold, Emerald, Cyan, Purple, Pink
+      this.color = `hsl(${hues[Math.floor(Math.random() * hues.length)]}, 95%, 55%)`;
+      
+      // Alpha Fade Out
+      this.alpha = 1.0;
+      this.fadeSpeed = Math.random() * 0.01 + 0.008;
+      
+      // Rotation
       this.rotation = Math.random() * 360;
-      this.rotationSpeed = Math.random() * 6 - 3;
+      this.rotationSpeed = Math.random() * 8 - 4;
     }
 
     update() {
-      this.y += this.speedY;
-      this.x += this.speedX;
+      // Apply velocity and drag
+      this.vx *= this.drag;
+      this.vy *= this.drag;
+      this.vy += this.gravity; // Gravity pull
+      
+      this.x += this.vx;
+      this.y += this.vy;
+      
+      // Wobble (air-resistance flutter)
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.8;
+      
+      // Rotation
       this.rotation += this.rotationSpeed;
+      
+      // Fade out
+      this.alpha -= this.fadeSpeed;
     }
 
     draw() {
+      if (this.alpha <= 0) return;
+      
       confettiCtx.save();
       confettiCtx.translate(this.x, this.y);
       confettiCtx.rotate((this.rotation * Math.PI) / 180);
+      
+      // Simulated 3D tilt/skew using cosine of wobble
+      const skewX = Math.cos(this.wobble);
+      confettiCtx.scale(skewX, 1);
+      
       confettiCtx.fillStyle = this.color;
-      confettiCtx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+      confettiCtx.globalAlpha = this.alpha;
+      
+      confettiCtx.beginPath();
+      if (this.shapeType === 0) {
+        // Rectangle
+        confettiCtx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size * 1.5);
+      } else if (this.shapeType === 1) {
+        // Circle
+        confettiCtx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+        confettiCtx.fill();
+      } else {
+        // Ribbon / Wave
+        confettiCtx.moveTo(-this.size, 0);
+        confettiCtx.bezierCurveTo(-this.size / 2, -5, this.size / 2, 5, this.size, 0);
+        confettiCtx.lineWidth = Math.random() * 2 + 2;
+        confettiCtx.strokeStyle = this.color;
+        confettiCtx.stroke();
+      }
+      confettiCtx.closePath();
+      
       confettiCtx.restore();
     }
   }
@@ -349,26 +425,43 @@ document.addEventListener('DOMContentLoaded', () => {
   function startConfetti() {
     cancelAnimationFrame(confettiAnimId);
     confettiParticles = [];
-    for (let i = 0; i < 150; i++) {
-      confettiParticles.push(new Confetti());
+    
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // Trigger dual bottom cannons (left and right corners launching diagonally up)
+    for (let i = 0; i < 90; i++) {
+      // Left Cannon (launching at -45 degrees)
+      confettiParticles.push(new ConfettiParticle(0, h, -45, 35));
+      // Right Cannon (launching at -135 degrees)
+      confettiParticles.push(new ConfettiParticle(w, h, -135, 35));
     }
+    
     animateConfetti();
+    
+    // Stop after 3.5 seconds
     setTimeout(() => {
       cancelAnimationFrame(confettiAnimId);
-      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }, 3500);
   }
 
   function animateConfetti() {
-    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    
     confettiParticles.forEach((p, index) => {
       p.update();
       p.draw();
-      if (p.y > confettiCanvas.height) {
-        confettiParticles[index] = new Confetti();
+      
+      // Remove dead particles
+      if (p.alpha <= 0 || p.y > window.innerHeight) {
+        confettiParticles.splice(index, 1);
       }
     });
-    confettiAnimId = requestAnimationFrame(animateConfetti);
+
+    if (confettiParticles.length > 0) {
+      confettiAnimId = requestAnimationFrame(animateConfetti);
+    }
   }
 
   // --- Local Storage Operations ---
