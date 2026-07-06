@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RPS Arena - Cinematic Combat Simulator</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Play RPS Arena - A cinematic, high-fidelity Rock Paper Scissors battle simulator with advanced AI bosses, HP duels, custom sound synthesis, and real-time statistics.">
+  <meta name="keywords" content="rock paper scissors, rps game, online game, browser game, game developer, UI/UX, glassmorphism, portfolio game">
+  
+  <!-- Premium Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-cyberpunk">
+  <!-- Interactive Canvas Background -->
+  <canvas id="bg-particles"></canvas>
+  <div class="ambient-glow" id="ambient-glow"></div>
+  
+  <div class="game-container">
+    <!-- Header Controls -->
+    <header class="game-header">
+      <div class="brand">
+        <h1 class="logo">RPS <span class="accent-text">ARENA</span></h1>
+        <p class="tagline">AAA COMBAT PROTOCOL</p>
+      </div>
+      
+      <div class="controls-panel">
+        <!-- Game Mode Selection -->
+        <div class="control-group">
+          <label for="mode-select" class="sr-only">Game Mode</label>
+          <select id="mode-select" class="glass-select" aria-label="Select Game Mode">
+            <option value="classic">Classic (First to 3)</option>
+            <option value="duel" selected>HP Duel Mode (100 HP)</option>
+          </select>
+        </div>
+
+        <!-- Boss / AI Select -->
+        <div class="control-group">
+          <label for="boss-select" class="sr-only">Choose Opponent</label>
+          <select id="boss-select" class="glass-select" aria-label="Choose Arena Opponent">
+            <option value="bytebot">Byte-Bot [Easy]</option>
+            <option value="oracle" selected>The Oracle [Medium]</option>
+            <option value="nexus">Nexus Core [Hard AI]</option>
+          </select>
+        </div>
+
+        <!-- Theme Selector -->
+        <div class="control-group">
+          <label for="theme-select" class="sr-only">Select Theme</label>
+          <select id="theme-select" class="glass-select" aria-label="Select Game Theme">
+            <option value="cyberpunk">Cyberpunk Neon</option>
+            <option value="matrix">Emerald Matrix</option>
+            <option value="velvet">Royal Velvet</option>
+            <option value="classic">Classic Obsidian</option>
+          </select>
+        </div>
+
+        <!-- Sound Button -->
+        <button id="sound-toggle" class="icon-btn" aria-label="Toggle Sound Effects" aria-pressed="true">
+          <svg class="icon sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg class="icon sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Board -->
+    <main class="game-main">
+      <!-- HUD / Lifebars / Scoreboard -->
+      <section class="hud-panel glass-panel" aria-label="Game HUD">
+        <!-- Player Stats -->
+        <div class="hud-character player-hud">
+          <div class="hud-meta">
+            <span class="hud-name">CHALLENGER</span>
+            <span class="hud-streak-badge hidden" id="player-streak-badge">3 STREAK</span>
+          </div>
+          <!-- HP Bar -->
+          <div class="hp-bar-container">
+            <div class="hp-fill player-hp-fill" id="player-hp-bar" style="width: 100%;"></div>
+            <span class="hp-text" id="player-hp-text">100 / 100 HP</span>
+          </div>
+          <div class="points-badge">Score: <span id="player-score">0</span></div>
+        </div>
+
+        <!-- Center VS / Status -->
+        <div class="hud-center">
+          <span class="vs-badge">VS</span>
+          <span class="round-counter" id="round-counter">ROUND 1</span>
+        </div>
+
+        <!-- AI Boss Stats -->
+        <div class="hud-character boss-hud">
+          <div class="hud-meta">
+            <span class="hud-name" id="boss-hud-name">THE ORACLE</span>
+            <span class="boss-difficulty-badge" id="boss-difficulty">MEDIUM</span>
+          </div>
+          <!-- HP Bar -->
+          <div class="hp-bar-container">
+            <div class="hp-fill boss-hp-fill" id="boss-hp-bar" style="width: 100%;"></div>
+            <span class="hp-text" id="boss-hp-text">100 / 100 HP</span>
+          </div>
+          <div class="points-badge">Score: <span id="computer-score">0</span></div>
+        </div>
+      </section>
+
+      <!-- Combat Arena -->
+      <section class="arena-card glass-panel" id="arena-card" aria-label="Battle Ground">
+        <!-- Floating Combat Text Overlay -->
+        <div class="floating-text-container" id="floating-text-container"></div>
+
+        <!-- Left Fighter (Player) -->
+        <div class="fighter player-fighter" id="player-fighter">
+          <div class="card-glow"></div>
+          <div class="fighter-inner">
+            <div class="fighter-status">PLAYER READY</div>
+            
+            <div class="fighter-character-avatar">
+              <span class="avatar-face" id="player-avatar-face">👨‍🎤</span>
+            </div>
+            
+            <div class="fighter-visual" id="player-visual">
+              <span class="placeholder-emoji">🎮</span>
+            </div>
+            <div class="fighter-choice-name" id="player-choice-name">-</div>
+          </div>
+        </div>
+
+        <!-- Arena Center HUD -->
+        <div class="battle-center">
+          <div id="countdown-display" class="countdown-text hidden">3</div>
+          <div id="result-badge-container" class="result-badge-container hidden">
+            <div id="result-badge" class="result-badge">DRAW</div>
+          </div>
+          <div id="versus-indicator" class="versus-indicator">FIGHT</div>
+        </div>
+
+        <!-- Right Fighter (AI Opponent) -->
+        <div class="fighter computer-fighter" id="computer-fighter">
+          <div class="card-glow"></div>
+          <div class="fighter-inner">
+            <!-- Dialog Bubble for AI comments -->
+            <div class="dialog-bubble hidden" id="boss-dialog">
+              <span id="boss-dialog-text">Prepare to lock choices.</span>
+              <div class="dialog-arrow"></div>
+            </div>
+
+            <div class="fighter-status">AI ACTIVE</div>
+            
+            <div class="fighter-character-avatar">
+              <span class="avatar-face" id="boss-avatar-face">🔮</span>
+            </div>
+
+            <div class="fighter-visual" id="computer-visual">
+              <span class="placeholder-emoji">🤖</span>
+            </div>
+            <div class="fighter-choice-name" id="computer-choice-name">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Action Choice Panel -->
+      <section class="choices-section" aria-label="Make your choice">
+        <button class="choice-btn" id="btn-rock" data-choice="rock" aria-label="Choose Rock (Shortcut R)">
+          <div class="btn-glow"></div>
+          <span class="choice-emoji">✊</span>
+          <span class="choice-label">ROCK</span>
+          <span class="choice-key" aria-hidden="true">R</span>
+        </button>
+
+        <button class="choice-btn" id="btn-paper" data-choice="paper" aria-label="Choose Paper (Shortcut P)">
+          <div class="btn-glow"></div>
+          <span class="choice-emoji">✋</span>
+          <span class="choice-label">PAPER</span>
+          <span class="choice-key" aria-hidden="true">P</span>
+        </button>
+
+        <button class="choice-btn" id="btn-scissors" data-choice="scissors" aria-label="Choose Scissors (Shortcut S)">
+          <div class="btn-glow"></div>
+          <span class="choice-emoji">✌️</span>
+          <span class="choice-label">SCISSORS</span>
+          <span class="choice-key" aria-hidden="true">S</span>
+        </button>
+      </section>
+
+      <!-- Stats, Achievements, & Combat Log Panels -->
+      <div class="analytics-grid">
+        <!-- Stats Card -->
+        <section class="stats-card glass-panel" aria-label="Player Statistics">
+          <h2 class="section-title">📊 ARENA METRICS</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-val" id="stat-played">0</span>
+              <span class="stat-label">Played</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val color-win" id="stat-wins">0</span>
+              <span class="stat-label">Wins</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val color-lose" id="stat-losses">0</span>
+              <span class="stat-label">Losses</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val color-draw" id="stat-draws">0</span>
+              <span class="stat-label">Draws</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="stat-ratio">0%</span>
+              <span class="stat-label">Win Ratio</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="stat-streak">0</span>
+              <span class="stat-label">Streak</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="stat-max-streak">0</span>
+              <span class="stat-label">Max Streak</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Combat Feed / Log -->
+        <section class="combat-feed-card glass-panel" aria-label="Combat Feed">
+          <h2 class="section-title">⚡ COMBAT FEED</h2>
+          <div class="combat-log" id="combat-log">
+            <div class="log-row info">Arena initialized. Choose your weapon.</div>
+          </div>
+        </section>
+
+        <!-- Achievements Card -->
+        <section class="achievements-card glass-panel" aria-label="Player Achievements">
+          <h2 class="section-title">🏆 ARENA CHALLENGES</h2>
+          <div class="achievements-list" id="achievements-list">
+            <!-- Achievements dynamically loaded -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="game-footer">
+      <div class="keyboard-helper">
+        <span>⌨️ Shortcuts:</span>
+        <kbd>R</kbd> Rock &bull; <kbd>P</kbd> Paper &bull; <kbd>S</kbd> Scissors &bull; <kbd>Space</kbd> Reset
+      </div>
+      
+      <button id="btn-reset-trigger" class="reset-btn glass-btn" aria-label="Reset game score and history">
+        RESET DATA
+      </button>
+    </footer>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-overlay hidden" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card glass-panel">
+      <h2 id="modal-title" class="modal-title">Reset Arena Data?</h2>
+      <p class="modal-desc">This will permanently erase all statistics, high scores, streaks, and unlocked achievements. You cannot undo this action.</p>
+      <div class="modal-actions">
+        <button id="btn-reset-cancel" class="modal-btn btn-secondary">CANCEL</button>
+        <button id="btn-reset-confirm" class="modal-btn btn-danger">ERASE DATA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Match Modal -->
+  <div class="modal-overlay hidden" id="match-over-modal" role="dialog" aria-modal="true" aria-labelledby="match-over-title">
+    <div class="modal-card glass-panel text-center">
+      <h2 id="match-over-title" class="modal-title text-shadow-glow">MATCH OVER</h2>
+      <p class="modal-desc" id="match-over-desc">Challenger has fallen in duel combat.</p>
+      <div class="modal-actions justify-center">
+        <button id="btn-rematch" class="modal-btn btn-danger">FIGHT AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Sound Toggle Announcement -->
+  <div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
+
+  <!-- Javascript -->
+  <script src="app.js"></script>
+</body>
+</html>
